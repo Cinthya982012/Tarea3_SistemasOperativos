@@ -3,189 +3,153 @@
 
 ## Descripción
 
-Este proyecto implementa una simulación de los mecanismos de asignación de archivos utilizados en un sistema de archivos, desarrollada en lenguaje C.
+Este proyecto consiste en desarrollar una simulación en lenguaje C de los mecanismos de asignación de archivos utilizados en los sistemas de archivos.
 
-El programa representa un disco dividido en bloques y permite crear, almacenar, eliminar y acceder a archivos utilizando tres mecanismos de asignación:
+La simulación representa un disco dividido en bloques, donde se pueden crear, eliminar y acceder a archivos utilizando tres métodos de asignación: contigua, enlazada e indexada.
 
-- Asignación contigua.
-- Asignación enlazada.
-- Asignación indexada.
+Durante la ejecución, el programa genera archivos de tamaños aleatorios dentro de un rango definido por el usuario e intenta almacenarlos en el disco según el método seleccionado. También realiza eliminaciones y accesos periódicos a archivos, permitiendo observar cómo se comporta cada mecanismo y cómo se utiliza el espacio disponible en el disco.
 
-Durante la simulación, se generan archivos de tamaños aleatorios dentro de un rango definido por el usuario. El sistema intenta asignar espacio en el disco según el mecanismo seleccionado y realiza actividades periódicas de eliminación y acceso a archivos.
-
-El objetivo es observar el comportamiento de los distintos mecanismos de asignación y analizar el uso del espacio en disco, los accesos y la fragmentación.
+El objetivo es comparar los distintos métodos de asignación y observar sus diferencias en cuanto al almacenamiento, acceso a los archivos y uso del espacio.
 
 ## Tecnologías utilizadas
 
 - Lenguaje C.
-- GCC.
-- Make.
-- POSIX (`sleep`).
-- Git y GitHub.
+- GCC para la compilación.
+- Make para facilitar la compilación.
+- Git y GitHub para el control de versiones.
 
 ## Mecanismos de asignación implementados
 
 ### 1. Asignación contigua
 
-En este mecanismo, los bloques de un archivo se almacenan consecutivamente en el disco.
+En este método, los bloques de un archivo se almacenan uno al lado del otro, ocupando posiciones consecutivas dentro del disco. Para crear un archivo, el sistema debe encontrar una cantidad suficiente de bloques libres que estén juntos.
 
-El sistema busca una secuencia de bloques libres suficientemente grande para almacenar el archivo completo.
-
-**Características:**
-- Permite acceder directamente a los bloques del archivo.
-- Presenta un costo de acceso bajo.
-- Puede generar fragmentación externa.
-- La creación de archivos puede fallar si no existe un espacio contiguo suficiente, aunque existan bloques libres distribuidos en el disco.
+Este método permite acceder rápidamente a los bloques de un archivo, pero puede generar fragmentación externa, ya que con el tiempo los espacios libres pueden quedar separados y dificultar la creación de nuevos archivos.
 
 ### 2. Asignación enlazada
 
-En este mecanismo, los bloques de un archivo pueden almacenarse en diferentes posiciones del disco. Cada bloque mantiene una referencia que permite continuar hacia el siguiente bloque del archivo.
+En la asignación enlazada, los bloques de un archivo pueden estar distribuidos en distintas posiciones del disco. Cada bloque mantiene una referencia que permite continuar hacia el siguiente bloque del archivo.
 
-**Características:**
-- No requiere que los bloques estén físicamente contiguos.
-- Permite aprovechar bloques libres dispersos.
-- El acceso a una posición lógica puede requerir recorrer los bloques anteriores.
-- Considera el espacio utilizado por las referencias o enlaces de los bloques.
+Este método no necesita que los bloques estén juntos, por lo que permite aprovechar espacios libres distribuidos en el disco. Sin embargo, para llegar a un bloque específico puede ser necesario recorrer los bloques anteriores, lo que aumenta el costo de acceso.
 
 ### 3. Asignación indexada
 
-En este mecanismo, cada archivo utiliza un bloque índice que almacena las referencias a los bloques de datos que pertenecen al archivo.
+En este método, cada archivo cuenta con un bloque índice que almacena las referencias a los bloques donde se encuentran sus datos.
 
-**Características:**
-- Permite que los bloques de datos estén distribuidos en el disco.
-- Facilita el acceso a posiciones lógicas mediante el bloque índice.
-- Requiere espacio adicional para almacenar el índice.
-- Considera el bloque índice dentro de la asignación de espacio del archivo.
+Esto permite que los bloques del archivo estén distribuidos en distintas partes del disco y facilita la ubicación de la información mediante el índice. Como desventaja, se necesita espacio adicional para almacenar dicho índice.
 
 ## Funcionamiento de la simulación
 
-Al iniciar el programa, el usuario debe ingresar los parámetros de la simulación:
+Al iniciar el programa, el usuario debe ingresar los parámetros que definirán la simulación:
 
 - Tamaño del disco en MB.
-- Tamaño de cada bloque en KB.
+- Tamaño de los bloques en KB.
 - Tamaño mínimo de los archivos en KB.
 - Tamaño máximo de los archivos en KB.
-- Mecanismo de asignación a utilizar.
+- Método de asignación que se desea utilizar.
 
-Una vez ingresados los parámetros, el programa realiza las siguientes actividades:
+Una vez ingresados los datos, el programa inicializa el disco y comienza a generar archivos de manera aleatoria, intentando almacenarlos según el método seleccionado.
 
-1. Inicializa el disco y sus bloques.
-2. Genera archivos de tamaños aleatorios dentro del rango especificado.
-3. Intenta asignar los bloques necesarios según el mecanismo seleccionado.
-4. Crea un archivo cada 2 segundos.
-5. A partir del segundo 30, ejecuta actividades periódicas cada 5 segundos.
-6. Elimina aleatoriamente un archivo activo.
-7. Accede a una posición lógica aleatoria de un archivo activo.
-8. Identifica el bloque lógico y el bloque físico correspondiente.
-9. Calcula el costo de acceso según el mecanismo utilizado.
-10. Finaliza cuando no es posible crear otro archivo y muestra las estadísticas finales.
+Durante la simulación:
+
+- Se crea un archivo cada 2 segundos.
+- A partir del segundo 30, se realizan actividades periódicas cada 5 segundos.
+- Se eliminan archivos seleccionados aleatoriamente.
+- Se realizan accesos a posiciones lógicas aleatorias de archivos activos.
+- Se muestra información sobre los archivos creados, eliminados y los accesos realizados.
+
+La simulación finaliza cuando ya no es posible crear otro archivo y, al terminar, se muestran las estadísticas finales del disco.
 
 ## Acceso a posiciones lógicas
 
-La simulación permite acceder a una posición lógica aleatoria dentro de un archivo activo.
+Durante las actividades periódicas, el programa selecciona un archivo activo y una posición lógica aleatoria dentro de él. A partir de esa posición, determina el bloque lógico correspondiente y el bloque físico donde se encuentra almacenada la información.
 
-Durante el acceso se muestra:
+El costo de acceso depende del método de asignación utilizado:
 
-- Identificador del archivo seleccionado.
-- Posición lógica en KB.
-- Bloque lógico correspondiente.
-- Bloque físico donde se encuentra almacenada la información.
-- Cantidad de accesos necesarios según el mecanismo de asignación.
-
-El costo de acceso se modela de la siguiente manera:
-
-| Mecanismo | Costo de acceso |
-|---|---|
-| Contigua | 1 acceso |
-| Enlazada | Depende del bloque lógico que se necesita alcanzar |
-| Indexada | 2 accesos |
-
-Estos valores representan el modelo de acceso utilizado dentro de la simulación.
+- **Contigua:** requiere 1 acceso, ya que permite ubicar directamente el bloque.
+- **Enlazada:** el número de accesos depende de la posición del bloque al que se desea llegar, debido a que puede ser necesario recorrer los bloques anteriores.
+- **Indexada:** requiere 2 accesos, uno para consultar el bloque índice y otro para acceder al bloque de datos.
 
 ## Estadísticas finales
 
-Al finalizar la simulación, el programa muestra información relacionada con el comportamiento del disco:
+Al finalizar la simulación, se muestran estadísticas que permiten observar cómo se utilizó el disco durante la ejecución.
 
-- Cantidad total de archivos creados.
+Entre los resultados se encuentran:
+
+- Cantidad de archivos creados.
 - Cantidad de archivos eliminados.
-- Cantidad de archivos actualmente activos.
+- Cantidad de archivos que permanecen activos.
 - Cantidad total de bloques del disco.
 - Cantidad de bloques ocupados.
 - Cantidad de bloques libres.
 - Porcentaje de utilización del disco.
-- Porcentaje de fragmentación externa.
+- Fragmentación externa.
 - Promedio de accesos realizados.
 
-Estas estadísticas permiten analizar el uso del espacio disponible y el comportamiento del mecanismo de asignación seleccionado.
+Estos resultados permiten tener una visión general del comportamiento del método de asignación utilizado y del espacio disponible en el disco al finalizar la simulación.
 
-## Estructura del proyecto
+## Descripción de los archivos
 
-El proyecto se confrma por:
-
-- include: a su vez este archivo contiene archivos llamados, archivo.h, asignacion.h disco.h simulacion.h
-- src: a su vez tiene archivo.c, asignacion. c disco.c 
-- makefile
-- readme
-- gitignore
-
-### Descripción de los archivos
-
-Los archivos contenidos en este proyecto son los siguientes:
-
- `archivo.h` : Declaraciones de estructuras y funciones relacionadas con los archivos. |
- `archivo.c` : Maneja la lista de archivos, sus identificadores, estados y visualización. 
- `disco.h`  Define las estructuras y funciones asociadas al disco y sus bloques. |
-`disco.c`  Inicializa, administra y muestra el estado de los bloques del disco. |
- `asignacion.h`  Declara las funciones relacionadas con los mecanismos de asignación. |
-`asignacion.c`  Implementa la asignación, liberación y cálculo de fragmentación. |
- `simulacion.h`  Define la configuración y las funciones de la simulación. |
- `simulacion.c`  Ejecuta la simulación, creación, eliminación, accesos y estadísticas. |
-`main.c`  Punto de entrada del programa. |
- `Makefile`  Automatiza la compilación del programa. |
+- **`archivo.h`**: contiene las declaraciones de estructuras y funciones relacionadas con los archivos.
+- **`archivo.c`**: se encarga de administrar la lista de archivos, sus identificadores, estados y visualización.
+- **`disco.h`**: define las estructuras y funciones relacionadas con el disco y sus bloques.
+- **`disco.c`**: inicializa y administra los bloques del disco, además de mostrar su estado.
+- **`asignacion.h`**: contiene las declaraciones de las funciones utilizadas para los mecanismos de asignación.
+- **`asignacion.c`**: implementa los métodos de asignación, liberación de bloques y cálculo de fragmentación.
+- **`simulacion.h`**: define la configuración y las funciones necesarias para ejecutar la simulación.
+- **`simulacion.c`**: contiene la lógica principal de la simulación, incluyendo creación, eliminación, accesos y estadísticas.
+- **`main.c`**: corresponde al punto de entrada del programa.
+- **`Makefile`**: permite compilar el proyecto mediante comandos más simples.
 
 ## Compilación
 
-Para compilar el proyecto, se debe contar con GCC y Make instalados.
+Para compilar el proyecto es necesario tener GCC y Make instalados.
 
-Desde la terminal, ubicándose en la carpeta raíz del proyecto, ejecutar:
+Desde la terminal, ubicándose en la carpeta principal del proyecto, se debe ejecutar:
 
-```make```
+```bash
+make
+```
 
-El comando genera el ejecutable:
+Esto genera el ejecutable `tarea3`.
 
-``tarea3```
+Para eliminar los archivos generados durante la compilación:
 
-Para eliminar el ejecutable generado:
+```bash
+make clean
+```
 
-```make clean```
+Para limpiar y volver a compilar el proyecto:
 
-Para limpiar y compilar nuevamente:
-
-```make clean && make```
+```bash
+make clean && make
+```
 
 ## Ejecución
 
-Una vez compilado el proyecto, ejecutar:
+Una vez compilado, el programa se ejecuta mediante:
 
-```./tarea3```
+```bash
+./tarea3
+```
 
-El programa solicitará los parámetros de configuración de la simulación. Después de ingresar los valores, comenzará la ejecución y mostrará los eventos realizados durante el proceso.
+Luego, se deben ingresar los parámetros solicitados por el programa para comenzar la simulación.
 
 ## Decisiones de diseño
 
-- El disco se representa mediante una estructura que mantiene el estado de cada bloque, permitiendo identificar bloques libres y ocupados.
-- Los archivos se administran mediante una lista que mantiene sus identificadores, tamaño, mecanismo de asignación, bloques utilizados y estado activo.
-- Los mecanismos de asignación comparten las estructuras del disco y de los archivos, pero aplican diferentes estrategias para reservar y liberar bloques.
-- Los tamaños de los archivos se generan aleatoriamente dentro del rango ingresado por el usuario.
-- La simulación utiliza intervalos de tiempo para representar la creación de archivos y las actividades periódicas.
-- Los accesos a archivos permiten comparar el costo de acceso de los distintos mecanismos.
-- Se utilizan contadores para registrar los eventos y calcular las estadísticas finales.
+Para realizar la simulación, se utilizó una estructura que representa el disco y permite llevar el control de sus bloques libres y ocupados. Los archivos se administran mediante una lista que almacena información como su identificador, tamaño, bloques utilizados, método de asignación y estado.
+
+Los tres métodos utilizan las mismas estructuras generales, pero cada uno aplica una forma diferente de buscar y almacenar los bloques. Esto permite realizar las simulaciones por separado y observar cómo cambia el comportamiento del disco dependiendo del mecanismo seleccionado.
+
+Además, se incorporaron eventos periódicos de creación, eliminación y acceso a archivos para que la simulación sea dinámica y permita obtener estadísticas al finalizar.
 
 ## Autora
 
-Cinthya Fuentealba Bravo
-Asignatura: Sistemas Operativos
-Sección: 3
-Profesor: Cristian Villavicencio
-Ingeniería Cibil en Informática y Telecomunicaciones
+**Cinthya Fuentealba Bravo**
+
+Ingeniería Civil en Informática y Telecomunicaciones  
 Universidad Diego Portales
+
+Asignatura: Sistemas Operativos  
+Sección: 3  
+Profesor: Cristian Villavicencio
