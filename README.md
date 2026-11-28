@@ -107,31 +107,23 @@ Para compilar el proyecto es necesario tener GCC y Make instalados.
 
 Desde la terminal, ubicándose en la carpeta principal del proyecto, se debe ejecutar:
 
-```bash
-make
-```
+```make```
 
 Esto genera el ejecutable `tarea3`.
 
 Para eliminar los archivos generados durante la compilación:
 
-```bash
-make clean
-```
+```make clean```
 
 Para limpiar y volver a compilar el proyecto:
 
-```bash
-make clean && make
-```
+```make clean && make```
 
 ## Ejecución
 
 Una vez compilado, el programa se ejecuta mediante:
 
-```bash
-./tarea3
-```
+```./tarea3```
 
 Luego, se deben ingresar los parámetros solicitados por el programa para comenzar la simulación.
 
@@ -147,9 +139,9 @@ Además, se incorporaron eventos periódicos de creación, eliminación y acceso
 
 **Cinthya Fuentealba Bravo**
 
-Ingeniería Civil en Informática y Telecomunicaciones  
-Universidad Diego Portales
-
 Asignatura: Sistemas Operativos  
 Sección: 3  
 Profesor: Cristian Villavicencio
+
+Ingeniería Civil en Informática y Telecomunicaciones  
+Universidad Diego Portales
