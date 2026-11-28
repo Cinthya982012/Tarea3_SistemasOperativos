@@ -1,0 +1,12 @@
+# Executables
+tarea3
+
+# Object files
+*.o
+
+# Temporary files
+*.tmp
+*.log
+
+# VS Code local settings
+.vscode/
