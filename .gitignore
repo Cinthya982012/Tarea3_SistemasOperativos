@@ -1,12 +1,16 @@
-# Executables
+# Ejecutable del programa
 tarea3
 
-# Object files
+# Archivos objeto generados al compilar
 *.o
 
-# Temporary files
+# Archivos temporales
 *.tmp
 *.log
 
-# VS Code local settings
+# Configuracion local de Visual Studio Code
 .vscode/
+
+# Archivos temporales de compilacion
+core
+core.*
