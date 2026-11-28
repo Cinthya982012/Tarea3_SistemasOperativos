@@ -281,7 +281,7 @@ int ejecutar_simulacion(const ConfiguracionSimulacion *configuracion)
                     &lista,
                     tamano_archivo,
                     configuracion->tamano_bloque_kb,
-                    configuracion->metodo) == 0) {
+                    configuracion->metodo) != -1) {
 
                 archivos_creados++;
 
@@ -301,13 +301,13 @@ int ejecutar_simulacion(const ConfiguracionSimulacion *configuracion)
                            calcular_fragmentacion_externa(&disco));
                 }
 
-                /* Finaliza la simulacion cuando no se puede crear otro archivo */
+                /* Finaliza la simulacion cuando no se puede crear el archivo */
                 continuar = 0;
             }
         }
 
         /* Ejecuta las actividades periodicas durante los primeros 30 segundos */
-        if (tiempo <= 30 && tiempo % 5 == 0) {
+        if (tiempo >= 30 && tiempo % 5 == 0) {
             printf("\n\n====================================\n");
             printf(" ACTIVIDADES PERIODICAS - SEGUNDO %d\n", tiempo);
             printf("====================================\n");

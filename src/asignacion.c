@@ -92,7 +92,7 @@ static size_t calcular_bloques_datos(
         return 0;
     }
 
-    /* Considera espacio utilizado por un puntero en bloques enlazados */
+    /* Considera espacio para un puntero en bloques enlazados */
     if (metodo == ASIGNACION_ENLAZADA) {
         size_t bytes_bloque = tamano_bloque_kb * 1024;
         size_t bytes_puntero = sizeof(size_t);
@@ -108,7 +108,8 @@ static size_t calcular_bloques_datos(
     }
 
     /* Calcula los bloques necesarios para los otros metodos */
-    return (tamano_kb + tamano_bloque_kb - 1) / tamano_bloque_kb;
+    return (tamano_kb + tamano_bloque_kb - 1) /
+           tamano_bloque_kb;
 }
 
 /* Asigna bloques del disco a un archivo */
@@ -120,18 +121,21 @@ int asignar_archivo(
     MetodoAsignacion metodo
 )
 {
+    /* Verifica que los parametros sean validos */
     if (disco == NULL || lista == NULL ||
         disco->bloques == NULL || tamano_kb == 0 ||
         tamano_bloque_kb == 0) {
         return -1;
     }
 
+    /* Verifica que el metodo de asignacion sea valido */
     if (metodo != ASIGNACION_CONTIGUA &&
         metodo != ASIGNACION_ENLAZADA &&
         metodo != ASIGNACION_INDEXADA) {
         return -1;
     }
 
+    /* Calcula los bloques de datos necesarios */
     size_t bloques_datos = calcular_bloques_datos(
         tamano_kb,
         tamano_bloque_kb,
@@ -149,10 +153,23 @@ int asignar_archivo(
         bloques_totales_archivo++;
     }
 
-    /* Verifica si existen suficientes bloques libres */
+    /* Verifica que existan suficientes bloques libres */
     if (bloques_totales_archivo > disco->bloques_libres) {
         printf("No hay suficientes bloques libres para el archivo.\n");
         return -1;
+    }
+
+    /* Verifica la capacidad del bloque indice */
+    if (metodo == ASIGNACION_INDEXADA) {
+        size_t bytes_bloque_indice = tamano_bloque_kb * 1024;
+        size_t capacidad_indice = bytes_bloque_indice /
+                                  sizeof(size_t);
+
+        if (bloques_datos > capacidad_indice) {
+            printf("El archivo necesita mas entradas de las que "
+                   "puede almacenar el bloque indice.\n");
+            return -1;
+        }
     }
 
     /* Reserva memoria para registrar los bloques del archivo */
@@ -164,9 +181,12 @@ int asignar_archivo(
         return -1;
     }
 
-    /* Busca bloques segun el metodo de asignacion */
+    /* Busca los bloques segun el metodo de asignacion */
     if (metodo == ASIGNACION_CONTIGUA) {
-        size_t inicio = buscar_tramo_contiguo(disco, bloques_datos);
+        size_t inicio = buscar_tramo_contiguo(
+            disco,
+            bloques_datos
+        );
 
         if (inicio == SIZE_MAX) {
             free(indices);
@@ -174,10 +194,12 @@ int asignar_archivo(
             return -1;
         }
 
+        /* Registra los bloques consecutivos encontrados */
         for (size_t i = 0; i < bloques_datos; i++) {
             indices[i] = inicio + i;
         }
     } else {
+        /* Busca bloques libres para los metodos enlazado e indexado */
         size_t cantidad = buscar_bloques_libres(
             disco,
             indices,
@@ -193,56 +215,58 @@ int asignar_archivo(
         /* Reserva un bloque adicional para el indice */
         if (metodo == ASIGNACION_INDEXADA) {
             size_t indice_indice = SIZE_MAX;
-            
-            /* Busca un bloque libre que no haya sido seleccionado para datos */
+
+            /* Busca un bloque libre que no este reservado para datos */
             for (size_t i = 0; i < disco->bloques_totales; i++) {
                 if (disco->bloques[i] != BLOQUE_LIBRE) {
                     continue;
                 }
-                
+
                 int utilizado = 0;
-                
-                /* Verifica que el bloque no este reservado para datos */
+
+                /* Comprueba si el bloque ya fue seleccionado */
                 for (size_t j = 0; j < bloques_datos; j++) {
                     if (indices[j] == i) {
                         utilizado = 1;
                         break;
                     }
                 }
-                
+
                 if (!utilizado) {
                     indice_indice = i;
                     break;
                 }
             }
-            
-            /* Verifica si se encontro un bloque para el indice */
+
+            /* Verifica si se encontro el bloque indice */
             if (indice_indice == SIZE_MAX) {
                 free(indices);
                 printf("No se encontro espacio para el bloque indice.\n");
                 return -1;
             }
-            
-            /* Guarda la posicion del bloque indice */
+
+            /* Guarda el bloque indice al final del arreglo */
             indices[bloques_datos] = indice_indice;
         }
     }
 
-    /* Amplia la lista antes de registrar el archivo */
+    /* Amplia la lista de archivos antes de registrar el nuevo */
     if (ampliar_lista_archivos(lista) != 0) {
         free(indices);
+        printf("Error al ampliar la lista de archivos.\n");
         return -1;
     }
 
-    /* Marca los bloques seleccionados como ocupados */
+    /* Marca todos los bloques seleccionados como ocupados */
     for (size_t i = 0; i < bloques_totales_archivo; i++) {
         disco->bloques[indices[i]] = BLOQUE_OCUPADO;
     }
 
+    /* Actualiza los contadores del disco */
     disco->bloques_libres -= bloques_totales_archivo;
     disco->bloques_ocupados += bloques_totales_archivo;
 
-    /* Registra el archivo en la lista */
+    /* Registra la informacion del archivo */
     Archivo nuevo_archivo;
 
     nuevo_archivo.id = lista->siguiente_id++;
@@ -255,12 +279,14 @@ int asignar_archivo(
     lista->archivos[lista->cantidad] = nuevo_archivo;
     lista->cantidad++;
 
+    /* Muestra la informacion del archivo creado */
     printf("\nArchivo creado correctamente.\n");
     printf("ID: %d\n", nuevo_archivo.id);
     printf("Tamano: %zu KB\n", nuevo_archivo.tamano_kb);
     printf("Bloques de datos: %zu\n", bloques_datos);
     printf("Bloques reservados: %zu\n", bloques_totales_archivo);
-    printf("Metodo: %s\n", nombre_metodo_asignacion(metodo));
+    printf("Metodo: %s\n",
+           nombre_metodo_asignacion(metodo));
 
     return nuevo_archivo.id;
 }
@@ -272,11 +298,13 @@ int liberar_archivo(
     int id
 )
 {
+    /* Verifica que el disco y la lista sean validos */
     if (disco == NULL || lista == NULL ||
         disco->bloques == NULL) {
         return -1;
     }
 
+    /* Busca el archivo que se desea eliminar */
     Archivo *archivo = buscar_archivo(lista, id);
 
     if (archivo == NULL) {
@@ -284,14 +312,15 @@ int liberar_archivo(
         return -1;
     }
 
-    /* Libera los bloques registrados en el archivo */
+    /* Calcula los bloques que deben liberarse */
     size_t bloques_a_liberar = archivo->bloques_necesarios;
 
-    /* La asignacion indexada tiene un bloque adicional para su indice */
+    /* La asignacion indexada posee un bloque extra para el indice */
     if (archivo->metodo == ASIGNACION_INDEXADA) {
         bloques_a_liberar++;
     }
 
+    /* Libera los bloques registrados en el archivo */
     for (size_t i = 0; i < bloques_a_liberar; i++) {
         size_t indice = archivo->indices_bloques[i];
 
@@ -316,6 +345,7 @@ int liberar_archivo(
 /* Calcula el mayor tramo de bloques libres consecutivos */
 size_t mayor_espacio_contiguo_libre(const Disco *disco)
 {
+    /* Verifica que el disco este inicializado */
     if (disco == NULL || disco->bloques == NULL) {
         return 0;
     }
@@ -323,6 +353,7 @@ size_t mayor_espacio_contiguo_libre(const Disco *disco)
     size_t mayor = 0;
     size_t actual = 0;
 
+    /* Recorre el disco buscando el mayor tramo libre */
     for (size_t i = 0; i < disco->bloques_totales; i++) {
         if (disco->bloques[i] == BLOQUE_LIBRE) {
             actual++;
@@ -341,13 +372,16 @@ size_t mayor_espacio_contiguo_libre(const Disco *disco)
 /* Calcula el porcentaje de fragmentacion externa */
 double calcular_fragmentacion_externa(const Disco *disco)
 {
+    /* Verifica si existen bloques libres */
     if (disco == NULL || disco->bloques == NULL ||
         disco->bloques_libres == 0) {
         return 0.0;
     }
 
+    /* Obtiene el mayor tramo de bloques libres */
     size_t mayor_tramo = mayor_espacio_contiguo_libre(disco);
 
+    /* Calcula el porcentaje de fragmentacion externa */
     return 100.0 *
            (1.0 - (double)mayor_tramo /
            (double)disco->bloques_libres);
